@@ -1323,6 +1323,7 @@ const z7 = zona({id: 'h3', ref: 'U8', nome: 'Fusível H3 · Sobe ou desce?', kic
       <div class="fx cx gap"><span class="led ${v.tom}"></span><div style="font-size:30px;font-weight:700;color:${corLed(v.tom)}">${v.rot.toUpperCase()}</div></div><div class="lab" style="font-size:20px">${v.txt}</div>`;
   },
   passo(k) {
+    if (k < NR) z7.polls[k].limpar();
     if (k >= 1) {
       const r = RODADAS[k - 1], p = z7.polls[k - 1], g = r.gpu, car = g.car[9], real = g.acima ? 0 : 1, crowd = p.vencedora();
       p.revelar(real); const certo = crowd == null ? null : crowd === real; z7.resultado[k - 1] = certo;
