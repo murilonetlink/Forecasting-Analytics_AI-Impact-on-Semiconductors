@@ -385,6 +385,8 @@ def barras_modelos(valores, titulo, subtitulo=None, melhor=None, formato="{:.3f}
                                       line=dict(color=[COR["gold"] if f == melhor else "rgba(0,0,0,0)" for f in d.index], width=3)),
         hovertemplate="<b>%{y}</b>: %{text}<extra></extra>"))
     est.setdefault("altura", max(300, 46 * len(d) + 110))
+    if (d.values >= 0).all():
+        fig.update_xaxes(range=[0, float(d.max()) * 1.18 or 1])
     return estilizar(fig, titulo, subtitulo, x_titulo=x_titulo, hover="closest", datas=False, legenda=False, **est)
 
 

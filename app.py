@@ -9,7 +9,7 @@ import streamlit as st
 
 from plataforma import calculos, dados, visual
 from plataforma.contexto import FREQ_ROTULOS, Contexto
-from plataforma.paginas import ciclos, comparar, conclusao, dados_pg, eventos, inicio, modelo_base, palco, patamar, relacoes, risco
+from plataforma.paginas import ciclos, comparar, conclusao, dados_pg, eventos, inicio, modelo_base, patamar, placa, relacoes, risco
 
 warnings.filterwarnings("ignore")
 st.set_page_config(page_title="IA × Semicondutores", page_icon=":material/memory:", layout="wide")
@@ -41,7 +41,7 @@ PAGINAS = [  # chave, função que desenha a página, título, ícone, seção d
     ("garch", partial(modelo_base.render, familia="garch"), "GARCH", ":material/ssid_chart:", "Modelos de previsão"),
     ("melhor", conclusao.render, "Melhor modelo", ":material/emoji_events:", "Modelos de previsão"),
     ("dados", dados_pg.render, "Dados", ":material/database:", "Dados"),
-    ("palco", palco.render, "Palco (apresentação)", ":material/slideshow:", None),
+    ("palco", placa.render, "Palco (apresentação)", ":material/slideshow:", None),
 ]
 
 

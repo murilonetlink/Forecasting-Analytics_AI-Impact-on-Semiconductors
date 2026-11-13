@@ -1,15 +1,17 @@
 """Análises estatísticas da plataforma. Todas as funções recebem pandas Series/DataFrame indexados por data."""
 import warnings
+from collections import namedtuple
 
 import numpy as np
 import pandas as pd
 from arch import arch_model
 from scipy import stats
 from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
-from statsmodels.tsa.seasonal import seasonal_decompose
-from statsmodels.tsa.stattools import adfuller, coint, grangercausalitytests
+from statsmodels.tsa.seasonal import STL, seasonal_decompose
+from statsmodels.tsa.stattools import acf, adfuller, coint, grangercausalitytests, pacf
 
 PERIODOS_ANO = {"D": 252, "W": 52, "M": 12}
+Decomposicao = namedtuple("Decomposicao", "observed trend seasonal resid")
 
 
 def variacao(s):
@@ -80,10 +82,43 @@ def estudo_eventos(preco, mercado, eventos, antes=5, depois=10, janela_est=250, 
 
 
 # --------------------------------------------------------------------- testes
-def teste_adf(s):
-    r = adfuller(s.dropna(), autolag="AIC")
+def teste_adf(s, regressao="c"):
+    """ADF. `regressao`: "c" (constante) ou "ct" (constante e tendência: H1 = estacionária em torno de uma tendência)."""
+    r = adfuller(s.dropna(), regression=regressao, autolag="AIC", result_object=False)
     return {"estatística": r[0], "p-valor": r[1], "defasagens": r[2],
             "crítico 5%": r[4]["5%"], "estacionária (5%)": r[1] < 0.05}
+
+
+def ljung_box(s, lags=20):
+    """p-valor do teste de Ljung-Box. H0: sem autocorrelação até `lags`."""
+    return float(acorr_ljungbox(s.dropna(), lags=[lags])["lb_pvalue"].iloc[0])
+
+
+def correlogramas(s, lags=30):
+    """ACF e PACF, com a defasagem 0 na primeira posição."""
+    s = s.dropna()
+    return acf(s, nlags=lags, fft=True), pacf(s, nlags=lags, method="ywm")
+
+
+def sem_tendencia(y):
+    """Reta ajustada ao tempo e o que sobra dela (tendência estacionária)."""
+    t = np.arange(len(y))
+    b, a = np.polyfit(t, y.values, 1)
+    reta = pd.Series(a + b * t, index=y.index)
+    return y - reta, reta
+
+
+def decomposicao_stl(y, periodo=252):
+    """STL robusta de uma série em log, com a força da tendência e da sazonalidade (0 a 1; Wang, Smith e Hyndman)."""
+    r = STL(y, period=periodo, robust=True).fit()
+    forca = lambda c: max(0.0, 1 - r.resid.var() / (c + r.resid).var())
+    return Decomposicao(r.observed, r.trend, r.seasonal, r.resid), forca(r.trend), forca(r.seasonal)
+
+
+def teste_dia_semana(r):
+    """ANOVA do retorno por dia da semana. H0: todos os dias têm o mesmo retorno médio. Devolve o p-valor."""
+    grupos = [g.values for _, g in r.groupby(r.index.dayofweek)]
+    return float(stats.f_oneway(*grupos).pvalue)
 
 
 def granger(x, y, max_lag=5):

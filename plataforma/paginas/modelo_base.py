@@ -60,7 +60,7 @@ ESPEC = {
 }
 
 
-def _rotulo_param(n):
+def rotulo_param(n):
     fixos = {"drift": "deriva (crescimento médio diário, em log)", "sigma2": "variância do erro", "mu": "retorno médio diário (%)",
              "omega": "ômega (nível base da variância)", "nu": "nu (graus de liberdade da t)"}
     if n in fixos:
@@ -254,7 +254,7 @@ def render(ctx, familia):
             d = None
         if d is not None:
             tabp = d["params"].copy()
-            tabp.index = [_rotulo_param(str(n)) for n in tabp.index]
+            tabp.index = [rotulo_param(str(n)) for n in tabp.index]
             if vol:
                 visual.leitura(*L.diagnostico_vol(desc, d))
                 m = st.columns(3)

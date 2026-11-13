@@ -14,5 +14,8 @@ data/extras/
 # CSVs que o notebook grava ao ser executado
 notebooks/*.csv
 
+# Cache dos dados da apresentação (o placa.html gerado é versionado)
+apresentacao/.dados.json
+
 # Segredos do Streamlit
 .streamlit/secrets.toml

@@ -334,7 +334,8 @@ def diagnostico(serie, familia, cfg, taxa=None):
         nomes = list(res.param_names)
         tab = pd.DataFrame({"coef": np.asarray(res.params), "erro padrão": np.asarray(res.bse), "p-valor": np.asarray(res.pvalues)}, index=nomes)
         return {"params": tab, "resid": resid, "acf": acf(resid, nlags=30, fft=True), "lb_p": float(lb),
-                "aicc": float(res.aicc), "aic": float(res.aic), "bic": float(res.bic)}
+                "aicc": float(res.aicc), "aic": float(res.aic), "bic": float(res.bic),
+                "aic_comp": float(res.aic), "bic_comp": float(res.bic), "k": len(res.params)}
     r = serie.retornos_diarios()
     res = _ajustar_vol(r, familia, cfg)
     pad = res.std_resid.dropna()
@@ -344,7 +345,9 @@ def diagnostico(serie, familia, cfg, taxa=None):
     return {"params": tab, "resid": pad, "lb_p": float(acorr_ljungbox(pad, lags=[10])["lb_pvalue"].iloc[0]),
             "lb2_p": float(acorr_ljungbox(pad ** 2, lags=[10])["lb_pvalue"].iloc[0]), "archlm_p": float(het_arch(pad, nlags=10)[1]),
             "vol_anual": res.conditional_volatility * np.sqrt(252), "vol_prevista": vol_mes,
-            "aic": float(res.aic), "bic": float(res.bic)}
+            "aic": float(res.aic), "bic": float(res.bic), "k": len(res.params),
+            # o arch trabalha em % (retorno x 100): subtrair 2 n ln(100) põe AIC e BIC na mesma escala do ARIMA, que usa log
+            "aic_comp": float(res.aic - 2 * res.nobs * np.log(100)), "bic_comp": float(res.bic - 2 * res.nobs * np.log(100))}
 
 
 # ------------------------------------------------------------------------------- CLI
