@@ -9,7 +9,7 @@ try { Object.assign(ST.falas, JSON.parse(localStorage.getItem('placa.falas') || 
 
 const VW = () => window.innerWidth, VH = () => window.innerHeight;
 const cam = {x: 0, y: 0, k: 1};
-let world, hud, boardSvg, voo = 0;
+let world, hud, boardSvg, voo = 0, pouso = null;
 const buses = [];
 
 function zona(def) { ZONAS.push(def); return def; }
@@ -21,17 +21,24 @@ function focoDe(z, b, incluirMapa = true) {
   const bt = z.beats[b], fb = bt && (!bt.mapa || incluirMapa) && bt.foco;
   return (typeof fb === 'function' ? fb() : fb) || {x: z.pos[0], y: z.pos[1], w: z.w + 70, h: z.h + 90};
 }
-function voar(f, ms = 1600) {
+function concluirVoo(id) {
+  if (id !== voo) return;
+  const entrar = pouso; pouso = null;
+  document.body.classList.remove('em-voo');
+  if (entrar) entrar();
+}
+function voar(f, ms = 1600, {mapa = false, enter = null} = {}) {
   const id = ++voo, a = {x: cam.x, y: cam.y, k: cam.k}, bk = fitK(f);
   const dist = Math.hypot(f.x - a.x, f.y - a.y), dip = Math.min(1, dist / 3600);
+  pouso = enter; document.body.classList.toggle('em-voo', mapa);
   return anim(ms, (e, k) => {
     if (id !== voo) return;
     cam.x = a.x + (f.x - a.x) * e; cam.y = a.y + (f.y - a.y) * e;
     cam.k = (a.k + (bk - a.k) * e) * (1 - 4 * k * (1 - k) * dip * .5);
     aplicarCam();
-  }, ease.io);
+  }, ease.io).then(() => concluirVoo(id));
 }
-function saltar(f) { voo++; cam.x = f.x; cam.y = f.y; cam.k = fitK(f); aplicarCam(); }
+function saltar(f) { voo++; cam.x = f.x; cam.y = f.y; cam.k = fitK(f); aplicarCam(); concluirVoo(voo); }
 
 /* ---------------------------------------------------------------- placa: trilhas e decoração */
 function rotaBus(a, b, n, gap = 24) {
@@ -167,38 +174,42 @@ function proximo() { const l = lista(), i = posAtual(); if (i < l.length - 1) ir
 function anterior() { const l = lista(), i = posAtual(); if (i > 0) ir(l[i - 1].z, l[i - 1].b, -1); }
 
 function ir(zi, bi, dir = 1) {
-  const estavaNoMapa = ST.mapa;
-  if (ST.mapa) sairMapa(true);
-  const z = ZONAS[zi], mudouZona = zi !== ST.z, antes = ZONAS[ST.z];
+  const estavaNoMapa = ST.mapa || document.body.classList.contains('em-voo');
+  pouso = null;
+  const z = ZONAS[zi], mudouZona = zi !== ST.z;
   if (mudouZona && z.i > ST.prog) {
     for (let k = Math.max(0, ST.prog); k < zi; k++) energizar(k);
   }
   if (zi > ST.prog) { ST.prog = zi; }
   ZONAS.forEach((q, k) => { q.root.classList.toggle('viva', k <= ST.prog); q.root.classList.toggle('ativa', k === zi); const led = q.etq.querySelector('.led'); led.className = 'led ' + (k < ST.prog ? 'ok' : k === ST.prog ? 'gold' : 'off'); });
-  const f = focoDe(z, bi), mudouFoco = estavaNoMapa || mudouZona || JSON.stringify(f) !== JSON.stringify(focoDe(antes, ST.b));
-  const antesPos = posAtual();
+  const f = focoDe(z, bi), mudouFoco = Math.abs(cam.x - f.x) > .01 || Math.abs(cam.y - f.y) > .01 || Math.abs(cam.k - fitK(f)) > .00001;
   ST.z = zi; ST.b = bi; ST.mapa = z.beats[bi].mapa === true;
   aplicarBatida(z, bi);
   document.body.classList.toggle('mapa', ST.mapa);
   document.querySelectorAll('.fim').forEach(x => x.classList.remove('on'));
-  if (mudouFoco) voar(f, mudouZona ? 1700 : 1100);
+  const transicaoMapa = mudouFoco && (estavaNoMapa || ST.mapa);
+  const entrar = () => { if (z.beats[bi].enter) z.beats[bi].enter(dir); };
+  if (mudouFoco) voar(f, mudouZona ? 1700 : 1100, {mapa: transicaoMapa, enter: transicaoMapa ? entrar : null});
+  else saltar(f);
   ST.poll = z.beats[bi].poll || null;
-  if (z.beats[bi].enter) z.beats[bi].enter(dir);
+  if (!transicaoMapa) entrar();
   if (zi > 0 || bi > 0) iniciarRelogio();
   Som.passo();
   atualizarHud(); presentador();
 }
 function irMapa() {
-  ST.mapa = true; document.body.classList.add('mapa'); voo++;
-  voar(FOCO_TUDO(), 1500);
+  ST.mapa = true; document.body.classList.add('mapa');
+  voar(FOCO_TUDO(), 1500, {mapa: true});
   ZONAS.forEach(q => { q.root.classList.add('viva'); });
   atualizarHud();
 }
 function sairMapa(silencioso) {
+  pouso = null;
   ST.mapa = false; document.body.classList.remove('mapa');
   ZONAS.forEach((q, k) => q.root.classList.toggle('viva', k <= ST.prog));
   document.querySelectorAll('.fim').forEach(x => x.classList.remove('on'));
-  if (!silencioso) voar(focoDe(ZONAS[ST.z], ST.b, false), 1300);
+  if (!silencioso) voar(focoDe(ZONAS[ST.z], ST.b, false), 1300, {mapa: true});
+  else concluirVoo(++voo);
   atualizarHud();
 }
 
@@ -393,7 +404,7 @@ function partida() {
   construirZonas(); construirPlaca();
   world.insertBefore(boardSvg, world.firstChild);
   window.addEventListener('keydown', teclas);
-  window.addEventListener('resize', () => { if (ST.mapa) irMapa(); else saltar(focoDe(ZONAS[ST.z], ST.b, false)); });
+  window.addEventListener('resize', () => saltar(ST.mapa ? (ZONAS[ST.z].beats[ST.b].mapa ? focoDe(ZONAS[ST.z], ST.b) : FOCO_TUDO()) : focoDe(ZONAS[ST.z], ST.b, false)));
   document.getElementById('busca-in').addEventListener('input', e => filtrarBusca(e.target.value));
   saltar(focoDe(ZONAS[0], 0));
   ST.z = 0; ST.b = 0;

@@ -172,7 +172,7 @@ const z8 = zona({id: 'bancada', ref: 'U9', nome: 'Bancada de testes', kicker: 'M
         <div class="frase" style="position:absolute;left:30px;right:30px;top:520px;text-align:center;font-size:86px;line-height:1.15;max-width:none">${linha}</div>`;
       pc.appendChild(f);
     };
-    const A = pn(0, 'U9a', 'ARIMA', 'Modelo 1 · Box-Jenkins', C.mem), B = pn(1, 'U9b', 'ARIMAX', 'Modelo 2 · a era da IA', C.gold), G = pn(2, 'U9c', 'GARCH', 'Modelo 3 · volatilidade', C.gpu);
+    const A = pn(0, 'U9a', 'ARIMA', 'Modelo 1 · Box-Jenkins', C.mem), B = pn(1, 'U9b', 'ARIMAX(1,1,1)', 'Modelo 2 · a era da IA', C.gold), G = pn(2, 'U9c', 'GARCH(1,1)', 'Modelo 3 · volatilidade', C.gpu);
     rosto(A, 'ARIMA', C.mem, 'Só o passado<br>da própria série');
     rosto(B, 'ARIMAX', C.gold, 'O passado e a<br><b>era da IA</b>');
     rosto(G, 'GARCH', C.gpu, 'A volatilidade<br>tem memória?');
@@ -369,11 +369,17 @@ const z10 = zona({id: 'ignicao', ref: 'U11', nome: 'Ignição', kicker: 'Modelag
   onIdx() { z10.preparar(); if (ST.z === z10.i && ST.b === 2) z10.comparar(); }});
 
 /* ============================================================ U12 · conclusão */
+const FOCO_FIM = () => {
+  const mensagem = document.querySelector('.fim'), quadro = FOCO_TUDO();
+  const rodape = mensagem.firstElementChild.offsetHeight + parseFloat(getComputedStyle(mensagem).paddingBottom) + 36;
+  const altura = Math.max(120, VH() - 112 - rodape), escala = Math.min(VW() / (quadro.w * 1.02), altura / quadro.h);
+  return {...quadro, y: quadro.y + rodape / (2 * escala), h: (VH() - 112) / escala};
+};
 const z11 = zona({id: 'fim', ref: 'U12', nome: 'Placa ligada', kicker: 'Conclusões', pos: [7000, 4800],
   beats: [
     {t: 'Os fusíveis acendem', peso: 1.2, nota: ['Feche respondendo as três hipóteses, uma de cada vez, sempre dizendo qual teste está por trás.', 'Os rótulos são regras simples aplicadas aos dados: um ponto de partida, não um veredito. A H1 é descritiva (indícios, sem p-valor); a H2 vem do ADF; a H3, da dummy de lançamentos no ARIMAX.'], enter() { Som.acerto(); }},
     {t: 'O que levamos', peso: 1.2, nota: ['Resuma a modelagem: o melhor modelo pelo AIC e a previsão de 12 meses, com a ressalva do intervalo largo.', 'Limites a declarar: a lista de lançamentos é inicial e as datas precisam ser conferidas em fonte citável; o índice em base 100 dá mais peso a quem mais subiu; e a H1 é uma leitura descritiva.']},
-    {t: 'Placa ligada', peso: .6, foco: () => FOCO_TUDO(), mapa: true, nota: ['Agradeça. Pergunte se há dúvidas: a tecla / permite ir direto a qualquer parte da placa.'], enter() { ZONAS.forEach(q => { q.etq.querySelector('.led').className = 'led ok'; }); document.querySelector('.fim').classList.add('on'); Som.varrer(200, 1600, 1.4, .06); }},
+    {t: 'Placa ligada', peso: .6, foco: FOCO_FIM, mapa: true, nota: ['Agradeça. Pergunte se há dúvidas: a tecla / permite ir direto a qualquer parte da placa.'], enter() { ZONAS.forEach(q => { q.etq.querySelector('.led').className = 'led ok'; }); document.querySelector('.fim').classList.add('on'); Som.varrer(200, 1600, 1.4, .06); }},
   ],
   build(c) {
     const l = el('div', 'fy gap'); pos(l, 0, 0, 1060, 784); c.appendChild(l);

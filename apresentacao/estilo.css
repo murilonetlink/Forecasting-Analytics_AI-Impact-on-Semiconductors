@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#050e0a;color:var(--silk);font-family:var(--fs);overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
 #viewport{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#0f2a20 0%,#0a1a13 55%,#050e0a 100%)}
-#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
 #grao{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
 #board{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .bus path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -89,7 +89,7 @@ html,body{margin:0;height:100%;background:#050e0a;color:var(--silk);font-family:
   background:conic-gradient(var(--c) calc(var(--v)*270deg),#173629 0 270deg,transparent 0);transform:rotate(-135deg);
   -webkit-mask:radial-gradient(circle,transparent calc(var(--gs)*.34),#000 calc(var(--gs)*.35));mask:radial-gradient(circle,transparent calc(var(--gs)*.34),#000 calc(var(--gs)*.35))}
 .gauge-w{--gs:230px;width:var(--gs);height:var(--gs);position:relative;display:grid;place-items:center}
-.gauge-w .gauge{position:absolute;inset:0}
+.gauge-w .gauge{--gs:inherit;position:absolute;inset:0}
 .gauge-w .gv{font-size:calc(var(--gs)*.24);font-weight:700;letter-spacing:-.02em;z-index:1}
 
 /* folha de dados */
@@ -159,6 +159,11 @@ body.mapa .zona *,body.mapa .bus .fluxo,body.mapa #world.lig{animation:none!impo
 .etq .r{font-family:var(--fm);font-size:112px;color:var(--pcb);background:var(--gold);padding:6px 34px;border-radius:18px;font-weight:700;display:inline-block;flex:none}
 .etq .n{font-size:120px;font-weight:700;letter-spacing:0;margin-top:20px;line-height:1.1;max-width:1560px;overflow-wrap:break-word;flex:none}
 .etq .led{width:90px;height:90px;margin-top:20px}
+body.em-voo .zona>*:not(.pin){visibility:hidden;opacity:0!important;pointer-events:none!important;transition:none!important}
+body.em-voo .zona{filter:none;transition:none;pointer-events:none}
+body.em-voo .etq{visibility:hidden;pointer-events:none}
+body.em-voo .bus .fluxo{animation-play-state:paused}
+body.em-voo .fim{opacity:0;transition:none}
 
 /* específicos */
 .prisma{position:relative;width:520px;height:540px}
